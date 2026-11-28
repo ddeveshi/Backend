@@ -36,9 +36,9 @@ connectToMongoDB();
 
 const db = client.db("CST3144_CW");
 
-app.get("/collections/lessons", async (req, res) => {
+app.get("/lessons", async (req, res) => {
   try {
-    const lessonsCollection = db.collection("Lessons");
+    const lessonsCollection = db.collection("lessons");
     const lessons = await lessonsCollection.find({}).toArray();
     res.json(lessons);
   } catch (err) {
@@ -47,38 +47,21 @@ app.get("/collections/lessons", async (req, res) => {
   }
 });
 
-app.post("/collections/orders", async (req, res) => {
-  const { name, phone, lessonIDs, spaces } = req.body || {};
-  const validItems =
-    Array.isArray(lessonIDs) &&
-    Array.isArray(spaces) &&
-    lessonIDs.length > 0 &&
-    lessonIDs.length === spaces.length &&
-    lessonIDs.every((id) => Number.isInteger(id) && id > 0) &&
-    spaces.every((quantity) => Number.isInteger(quantity) && quantity > 0);
-
-  if (
-    typeof name !== "string" ||
-    !name.trim() ||
-    typeof phone !== "string" ||
-    !phone.trim() ||
-    !validItems
-  ) {
-    return res.status(400).json({ error: "Invalid order details." });
-  }
-
+app.post("/orders", async function (req, res) {
   try {
-    const ordersCollection = db.collection("Orders");
-    const result = await ordersCollection.insertOne({
-      name: name.trim(),
-      phone: phone.trim(),
-      lessonIDs,
-      spaces,
+    var order = req.body;
+    let result = await db.collection("orders").insertOne(order);
+    console.log(result);
+    res.status(201).json({
+      message: "Order submitted successfully",
+      orderId: result.insertedId,
     });
-    res.status(201).json({ orderId: result.insertedId });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Error saving the order." });
+  } catch (error) {
+    console.error("Error creating order:", error);
+
+    res.status(500).json({
+      message: "Failed to create order",
+    });
   }
 });
 
