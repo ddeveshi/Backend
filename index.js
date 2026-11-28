@@ -14,7 +14,7 @@ app.use(morgan("dev"));
 
 // --------------------Database Connection-------------------
 require("dotenv").config({ path: "./config.env" });
-const { MongoClient } = require("mongodb");
+const { MongoClient, ObjectId } = require("mongodb");
 const uri =
   process.env.MONGODB_PREFIX +
   process.env.MONGODB_USERNAME +
@@ -63,6 +63,17 @@ app.post("/orders", async function (req, res) {
       message: "Failed to create order",
     });
   }
+});
+
+app.put("/lessons/:_id", async function (req, res) {
+  var body = req.body;
+  let collection = await db.collection("lessons");
+  const query = { _id: new ObjectId(req.params._id) };
+  const updates = {
+    $set: req.body,
+  };
+  result = await collection.updateOne(query, updates);
+  res.send(result);
 });
 
 // Linking Images
