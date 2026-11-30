@@ -81,6 +81,10 @@ var path = require("path");
 var publicPath = path.resolve(__dirname, "images");
 app.use("/images", express.static(publicPath));
 
+app.use("/images", (req, res) => {
+  res.status(404).send("Image not found");
+});
+
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
 });
