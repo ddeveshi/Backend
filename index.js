@@ -23,7 +23,7 @@ app.use("/images", (req, res) => {
 
 // --------------------Database Connection-------------------
 require("dotenv").config({ path: "./config.env" });
-const { MongoClient, ObjectId } = require("mongodb");
+const { MongoClient } = require("mongodb");
 const uri =
   process.env.MONGODB_PREFIX +
   process.env.MONGODB_USERNAME +
@@ -74,15 +74,27 @@ app.post("/orders", async function (req, res) {
   }
 });
 
-app.put("/lessons/:_id", async function (req, res) {
-  var body = req.body;
-  let collection = await db.collection("lessons");
-  const query = { _id: new ObjectId(req.params._id) };
-  const updates = {
-    $set: req.body,
-  };
-  result = await collection.updateOne(query, updates);
-  res.send(result);
+app.put("/lessons/:lessonid", async function (req, res) {
+  try {
+    const lessonId = Number(req.params.lessonid);
+
+    if (!Number.isSafeInteger(lessonId) || lessonId <= 0) {
+      return res.status(400).send("Invalid lesson ID.");
+    }
+
+    const result = await db
+      .collection("lessons")
+      .updateOne({ id: lessonId }, { $set: req.body });
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send("Lesson not found.");
+    }
+
+    res.json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Error updating lesson.");
+  }
 });
 
 // Challenge task: Search Functionality
@@ -109,6 +121,34 @@ app.get("/lessons/search", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).send("Error searching lessons in the database.");
+  }
+});
+
+// Challenge task: Enrolment Functionality
+app.get("/enrolment/:lessonid", async (req, res) => {
+  try {
+    const lessonId = Number(req.params.lessonid);
+
+    if (!Number.isInteger(lessonId)) {
+      return res.status(400).send("Invalid lesson ID.");
+    }
+
+    const orders = await db
+      .collection("orders")
+      .find({ lessonIDs: lessonId })
+      .toArray();
+
+    const enrolment = orders.reduce((total, order) => {
+      const lessonIndex = order.lessonIDs.indexOf(lessonId);
+      return total + (order.spaces?.[lessonIndex] ?? 0);
+    }, 0);
+
+    res.json({ lessonId, enrolment });
+  } catch (err) {
+    console.error(err);
+    res
+      .status(500)
+      .send("Error retrieving lesson enrolment from the database.");
   }
 });
 
