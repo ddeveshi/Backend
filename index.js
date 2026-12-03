@@ -13,8 +13,8 @@ const morgan = require("morgan");
 app.use(morgan("dev"));
 
 // Linking Images
-var path = require("path");
-var publicPath = path.resolve(__dirname, "images");
+const path = require("path");
+const publicPath = path.resolve(__dirname, "images");
 app.use("/images", express.static(publicPath));
 
 app.use("/images", (req, res) => {
@@ -36,7 +36,6 @@ async function connectToMongoDB() {
   try {
     await client.connect();
     console.log("You successfully connected to MongoDB!");
-    return client;
   } catch (err) {
     console.dir(err);
   }
@@ -100,22 +99,19 @@ app.put("/lessons/:lessonid", async function (req, res) {
 // Challenge task: Search Functionality
 app.get("/lessons/search", async (req, res) => {
   try {
-    const q = req.query.q?.trim();
-
-    if (!q) {
-      return res.json(await db.collection("lessons").find({}).toArray());
-    }
-    const lessonsCollection = db.collection("lessons");
+    const q = (req.query.q || "").trim().toLowerCase();
     const lessons = await db.collection("lessons").find({}).toArray();
 
-    const matchingLessons = lessons.filter((lesson) =>
-      [lesson.subject, lesson.location, lesson.price, lesson.spaces].some(
-        (value) =>
-          String(value ?? "") // converts each value to text and handles null/undefined values
-            .toLowerCase()
-            .includes(q.toLowerCase()), // checks if the field contains the search text
-      ),
-    );
+    // keep a lesson if any of these four fields contains the search text
+    const matchingLessons = lessons.filter((lesson) => {
+      const text = [
+        lesson.subject,
+        lesson.location,
+        lesson.price,
+        lesson.spaces,
+      ];
+      return text.some((value) => String(value).toLowerCase().includes(q));
+    });
 
     res.json(matchingLessons);
   } catch (err) {
@@ -138,10 +134,12 @@ app.get("/enrolment/:lessonid", async (req, res) => {
       .find({ lessonIDs: lessonId })
       .toArray();
 
-    const enrolment = orders.reduce((total, order) => {
-      const lessonIndex = order.lessonIDs.indexOf(lessonId);
-      return total + (order.spaces?.[lessonIndex] ?? 0);
-    }, 0);
+    // add up the spaces bought for this lesson in every order
+    let enrolment = 0;
+    for (const order of orders) {
+      const position = order.lessonIDs.indexOf(lessonId);
+      enrolment += Number(order.spaces?.[position] || 0);
+    }
 
     res.json({ lessonId, enrolment });
   } catch (err) {
@@ -149,6 +147,18 @@ app.get("/enrolment/:lessonid", async (req, res) => {
     res
       .status(500)
       .send("Error retrieving lesson enrolment from the database.");
+  }
+});
+
+// Challenge task: Teachers
+app.get("/teachers", async (req, res) => {
+  try {
+    const teachersCollection = db.collection("teachers");
+    const teachers = await teachersCollection.find({}).toArray();
+    res.json(teachers);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Error retrieving teachers from the database.");
   }
 });
 
