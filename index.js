@@ -6,7 +6,7 @@ app.use(express.json());
 const cors = require("cors");
 app.use(cors());
 
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 // Logger middleware
 const morgan = require("morgan");
